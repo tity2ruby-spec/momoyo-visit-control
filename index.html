@@ -822,6 +822,16 @@
     let auth = null;
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'momoyo-visit-control-app';
 
+    const USER_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyAEiK2itGbh8kvBw4ZbNCb8AO4UniGAuo4",
+      authDomain: "momoyo-visit-control.firebaseapp.com",
+      projectId: "momoyo-visit-control",
+      storageBucket: "momoyo-visit-control.firebasestorage.app",
+      messagingSenderId: "579536565716",
+      appId: "1:579536565716:web:877dac633a39991cdc5241",
+      measurementId: "G-CB0B68ST09"
+    };
+
     // ==================== STORAGE INITIALIZATION (CLOUD OR LOCAL FALLBACK) ====================
     async function initStorage() {
       loadLocalFallbackData();
@@ -830,29 +840,34 @@
       renderAllViews();
 
       try {
+        let activeConfig = USER_FIREBASE_CONFIG;
         if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-          const parsedConfig = JSON.parse(__firebase_config);
-          if (parsedConfig && parsedConfig.apiKey) {
-            const app = initializeApp(parsedConfig);
-            auth = getAuth(app);
-            db = getFirestore(app);
-
-            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-              await signInWithCustomToken(auth, __initial_auth_token);
-            } else {
-              await signInAnonymously(auth);
-            }
-
-            onAuthStateChanged(auth, (user) => {
-              if (user) {
-                state.user = user;
-                state.useCloud = true;
-                updateSyncIndicators(true, 'Cloud Live');
-                attachCloudListeners();
-              }
-            });
-            return;
+          const parsedEnvConfig = JSON.parse(__firebase_config);
+          if (parsedEnvConfig && parsedEnvConfig.apiKey) {
+            activeConfig = parsedEnvConfig;
           }
+        }
+
+        if (activeConfig && activeConfig.apiKey) {
+          const app = initializeApp(activeConfig);
+          auth = getAuth(app);
+          db = getFirestore(app);
+
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(auth);
+          }
+
+          onAuthStateChanged(auth, (user) => {
+            if (user) {
+              state.user = user;
+              state.useCloud = true;
+              updateSyncIndicators(true, 'Cloud Live');
+              attachCloudListeners();
+            }
+          });
+          return;
         }
       } catch (err) {
         console.warn("Beralih ke penyimpanan lokal mandiri:", err);
@@ -962,7 +977,11 @@
         } else {
           await setDoc(pinDocRef, state.pins);
         }
-      }, (err) => console.error("PIN snapshot error:", err));
+      }, (err) => {
+        console.error("PIN snapshot error:", err);
+        state.useCloud = false;
+        updateSyncIndicators(false, 'Cek Firestore Rules (Lokal)');
+      });
 
       // 2. Outlets
       const outletsCol = collection(db, 'artifacts', appId, 'public', 'data', 'momoyo_outlets_v3');
