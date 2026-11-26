@@ -185,7 +185,9 @@
             <div class="flex items-center gap-2 text-[11px] text-red-100 mt-1 truncate">
               <span id="header-user-name" class="font-semibold truncate">Petugas</span>
               <span>•</span>
-              <span id="header-sync-badge" class="inline-flex items-center gap-1 font-medium">
+              <span id="header-scope-text" class="font-medium truncate">Privasi Data Aktif</span>
+              <span>•</span>
+              <span id="header-sync-badge" class="inline-flex items-center gap-1 font-medium shrink-0">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-300"></span>
                 <span id="header-sync-text">Cloud Live</span>
               </span>
@@ -295,6 +297,17 @@
           </button>
         </div>
 
+        <!-- Owner-Only Role Filter for Schedules -->
+        <div id="sched-owner-role-bar" class="hidden items-center gap-2 bg-white p-2.5 rounded-2xl border border-slate-200/90">
+          <span class="text-[11px] font-bold text-slate-500 px-1.5">Filter Akun (Owner):</span>
+          <select id="sched-filter-role" onchange="setScheduleRoleFilter(this.value)"
+            class="flex-1 py-1.5 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 focus:border-momoyo-red outline-none">
+            <option value="ALL">Semua Akun (Manajer Area & Staff Kunjungan)</option>
+            <option value="manager">Khusus Manajer Area</option>
+            <option value="staff">Khusus Staff Kunjungan</option>
+          </select>
+        </div>
+
         <!-- Schedule Cards Container -->
         <div id="schedules-list" class="space-y-3.5"></div>
       </section>
@@ -325,7 +338,7 @@
           </div>
 
           <!-- Filters -->
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+          <div id="fu-filters-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
             <select id="fu-filter-status" onchange="renderFollowUpList()"
               class="w-full py-2.5 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 focus:border-momoyo-red outline-none">
               <option value="OPEN">Belum Follow-Up</option>
@@ -342,6 +355,54 @@
               <option value="Tinggi">🔴 Prioritas Tinggi</option>
               <option value="Sedang">🟡 Prioritas Sedang</option>
               <option value="Rendah">🟢 Prioritas Rendah</option>
+            </select>
+            <select id="fu-filter-role" onchange="renderFollowUpList()"
+              class="hidden w-full py-2.5 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 focus:border-momoyo-red outline-none">
+              <option value="ALL">Semua Akun (Manajer & Staff)</option>
+              <option value="manager">Khusus Manajer Area</option>
+              <option value="staff">Khusus Staff Kunjungan</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Follow-Up Items Container -->
+        <div id="followup-list" class="space-y-3.5"></div>
+      </section>
+
+      <!-- ==================== VIEW C: LAPORAN KUNJUNGAN & MULTI-TEMUAN ==================== -->
+      <section id="view-visits" class="hidden space-y-4 animate-fade-in">
+        <!-- Top Bar -->
+        <div class="bg-white rounded-3xl p-4 border border-slate-200/90 shadow-xs space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900">Riwayat Laporan Kunjungan Outlet</h2>
+              <p class="text-xs text-slate-500">Bukti kehadiran, waktu kunjungan & daftar multi-temuan</p>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button type="button" id="btn-create-visit-main" onclick="openVisitModal()"
+                class="py-2.5 px-4 rounded-2xl bg-momoyo-red hover:bg-momoyo-dark text-white font-extrabold text-xs shadow-md shadow-red-500/20 transition">
+                + Buat Laporan Kunjungan
+              </button>
+              <button type="button" onclick="exportToCSV()"
+                class="py-2.5 px-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition">
+                Export CSV
+              </button>
+            </div>
+          </div>
+
+          <!-- Search & Outlet Filter -->
+          <div id="visit-filters-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <input type="text" id="visit-search" oninput="renderVisitsList()" placeholder="Cari petugas, kategori, deskripsi..."
+              class="sm:col-span-2 py-2.5 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:bg-white focus:border-momoyo-red outline-none" />
+            <select id="visit-filter-outlet" onchange="renderVisitsList()"
+              class="py-2.5 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 focus:border-momoyo-red outline-none">
+              <option value="ALL">Semua Outlet</option>
+            </select>
+            <select id="visit-filter-role" onchange="renderVisitsList()"
+              class="hidden py-2.5 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 focus:border-momoyo-red outline-none">
+              <option value="ALL">Semua Akun (Manajer & Staff)</option>
+              <option value="manager">Khusus Manajer Area</option>
+              <option value="staff">Khusus Staff Kunjungan</option>
             </select>
           </div>
         </div>
@@ -802,6 +863,7 @@
       selectedLoginRole: 'manager',
       activeTab: 'schedules',
       scheduleFilter: 'ALL_ACTIVE', // 'ALL_ACTIVE' | 'pending' | 'approved' | 'revision' | 'completed'
+      scheduleRoleFilter: 'ALL', // Owner-only filter: 'ALL' | 'manager' | 'staff'
       pins: {
         manager: '1111',
         staff: '2222',
@@ -817,6 +879,25 @@
       singleFindingPhotoBase64: '',
       followUpPhotoBase64: ''
     };
+
+    // ==================== ROLE-BASED DATA ISOLATION HELPERS ====================
+    // Manajer Area & Staff Kunjungan memiliki data terpisah (tidak bisa melihat satu sama lain),
+    // sedangkan Owner dapat melihat seluruh data Manajer Area dan Staff Kunjungan.
+    function getVisibleSchedules() {
+      if (state.role === 'owner') return state.schedules;
+      if (state.role === 'manager' || state.role === 'staff') {
+        return state.schedules.filter(s => s.creatorRole === state.role);
+      }
+      return [];
+    }
+
+    function getVisibleVisits() {
+      if (state.role === 'owner') return state.visits;
+      if (state.role === 'manager' || state.role === 'staff') {
+        return state.visits.filter(v => v.visitorRole === state.role);
+      }
+      return [];
+    }
 
     let db = null;
     let auth = null;
@@ -853,27 +934,30 @@
           auth = getAuth(app);
           db = getFirestore(app);
 
-          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-            await signInWithCustomToken(auth, __initial_auth_token);
-          } else {
-            await signInAnonymously(auth);
+          // Attempt anonymous auth quietly; do not block Firestore if Auth method isn't enabled yet
+          try {
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+              await signInWithCustomToken(auth, __initial_auth_token);
+            } else {
+              await signInAnonymously(auth);
+            }
+            onAuthStateChanged(auth, (user) => {
+              if (user) state.user = user;
+            });
+          } catch (authErr) {
+            console.warn("Auth anonim dilewati, langsung menghubungkan Cloud Firestore:", authErr.code || authErr.message);
           }
 
-          onAuthStateChanged(auth, (user) => {
-            if (user) {
-              state.user = user;
-              state.useCloud = true;
-              updateSyncIndicators(true, 'Cloud Live');
-              attachCloudListeners();
-            }
-          });
+          state.useCloud = true;
+          updateSyncIndicators(false, 'Menghubungkan Cloud...');
+          attachCloudListeners();
           return;
         }
       } catch (err) {
         console.warn("Beralih ke penyimpanan lokal mandiri:", err);
       }
 
-      // Fallback to local mode if no Firebase config
+      // Fallback to local mode if Firebase initialization fails
       state.useCloud = false;
       updateSyncIndicators(true, 'Mode Lokal Mandiri');
     }
@@ -882,7 +966,7 @@
       const authDot = document.getElementById('auth-status-dot');
       const authTxt = document.getElementById('auth-status-text');
       const headerTxt = document.getElementById('header-sync-text');
-      if (authDot) authDot.className = ready ? 'w-2 h-2 rounded-full bg-emerald-500' : 'w-2 h-2 rounded-full bg-amber-400';
+      if (authDot) authDot.className = ready ? 'w-2 h-2 rounded-full bg-emerald-500' : 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
       if (authTxt) authTxt.textContent = label;
       if (headerTxt) headerTxt.textContent = label;
     }
@@ -966,11 +1050,12 @@
 
     // ==================== CLOUD FIRESTORE LISTENERS ====================
     function attachCloudListeners() {
-      if (!state.useCloud || !state.user || !db) return;
+      if (!state.useCloud || !db) return;
 
       // 1. PIN Config
       const pinDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'app_settings', 'pins_v3');
       onSnapshot(pinDocRef, async (snap) => {
+        updateSyncIndicators(true, 'Cloud Live');
         if (snap.exists()) {
           state.pins = { ...state.pins, ...snap.data() };
           saveLocalFallbackData();
@@ -980,12 +1065,16 @@
       }, (err) => {
         console.error("PIN snapshot error:", err);
         state.useCloud = false;
-        updateSyncIndicators(false, 'Cek Firestore Rules (Lokal)');
+        const reason = err.code === 'permission-denied'
+          ? 'Firestore Rules Belum Test Mode (Lokal)'
+          : 'Cloud Belum Aktif (Lokal)';
+        updateSyncIndicators(false, reason);
       });
 
       // 2. Outlets
       const outletsCol = collection(db, 'artifacts', appId, 'public', 'data', 'momoyo_outlets_v3');
       onSnapshot(outletsCol, async (snap) => {
+        updateSyncIndicators(true, 'Cloud Live');
         if (snap.empty) {
           for (const o of state.outlets) {
             await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'momoyo_outlets_v3', o.id), o);
@@ -1036,7 +1125,7 @@
       updateAllBadges();
       renderSchedulesList();
 
-      if (state.useCloud && state.user && db) {
+      if (state.useCloud && db) {
         await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'visit_schedules_v3', schedObj.id), schedObj);
       }
     }
@@ -1047,7 +1136,7 @@
       updateAllBadges();
       renderSchedulesList();
 
-      if (state.useCloud && state.user && db) {
+      if (state.useCloud && db) {
         await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'visit_schedules_v3', schedId));
       }
     }
@@ -1061,7 +1150,7 @@
       renderFollowUpList();
       renderVisitsList();
 
-      if (state.useCloud && state.user && db) {
+      if (state.useCloud && db) {
         await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'visit_reports_v3', visitObj.id), visitObj);
       }
     }
@@ -1073,7 +1162,7 @@
       renderFollowUpList();
       renderVisitsList();
 
-      if (state.useCloud && state.user && db) {
+      if (state.useCloud && db) {
         await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'visit_reports_v3', visitId));
       }
     }
@@ -1126,11 +1215,52 @@
         staff: 'STAFF KUNJUNGAN',
         owner: 'OWNER'
       };
+      const scopeLabels = {
+        manager: 'Data Khusus Manajer Area',
+        staff: 'Data Khusus Staff Kunjungan',
+        owner: 'Semua Data (Manajer & Staff)'
+      };
       document.getElementById('header-role-badge').textContent = roleLabels[state.role];
       document.getElementById('header-user-name').textContent = state.userName;
+      const scopeEl = document.getElementById('header-scope-text');
+      if (scopeEl) scopeEl.textContent = scopeLabels[state.role] || '';
 
       const isFieldUser = state.role === 'manager' || state.role === 'staff';
       const isOwner = state.role === 'owner';
+
+      // Reset & Toggle Owner-Only Role Filters
+      state.scheduleRoleFilter = 'ALL';
+      const schedRoleBar = document.getElementById('sched-owner-role-bar');
+      const schedRoleSelect = document.getElementById('sched-filter-role');
+      if (schedRoleSelect) schedRoleSelect.value = 'ALL';
+      if (schedRoleBar) {
+        schedRoleBar.classList.toggle('hidden', !isOwner);
+        schedRoleBar.classList.toggle('flex', isOwner);
+      }
+
+      const fuGrid = document.getElementById('fu-filters-grid');
+      const fuRoleSelect = document.getElementById('fu-filter-role');
+      if (fuRoleSelect) {
+        fuRoleSelect.value = 'ALL';
+        fuRoleSelect.classList.toggle('hidden', !isOwner);
+      }
+      if (fuGrid) {
+        fuGrid.className = isOwner
+          ? 'grid grid-cols-1 sm:grid-cols-4 gap-2.5 pt-1'
+          : 'grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1';
+      }
+
+      const visitGrid = document.getElementById('visit-filters-grid');
+      const visitRoleSelect = document.getElementById('visit-filter-role');
+      if (visitRoleSelect) {
+        visitRoleSelect.value = 'ALL';
+        visitRoleSelect.classList.toggle('hidden', !isOwner);
+      }
+      if (visitGrid) {
+        visitGrid.className = isOwner
+          ? 'grid grid-cols-1 sm:grid-cols-4 gap-2.5'
+          : 'grid grid-cols-1 sm:grid-cols-3 gap-2.5';
+      }
 
       // Show/Hide Settings tab for Owner
       const settingsTabBtn = document.getElementById('tab-btn-settings');
@@ -1183,13 +1313,14 @@
     };
 
     function updateAllBadges() {
-      // CRITICAL REQUIREMENT:
-      // Badge on "Jadwal Kunjungan" counts ALL ACTIVE SCHEDULES:
-      // status === 'pending' (Menunggu ACC) OR 'approved' (Di-ACC Owner) OR 'revision' (Perlu Revisi)
-      const pendingCount = state.schedules.filter(s => s.status === 'pending').length;
-      const approvedCount = state.schedules.filter(s => s.status === 'approved').length;
-      const revisionCount = state.schedules.filter(s => s.status === 'revision').length;
-      const completedCount = state.schedules.filter(s => s.status === 'completed').length;
+      const visibleSchedules = getVisibleSchedules();
+      const visibleVisits = getVisibleVisits();
+
+      // Badge on "Jadwal Kunjungan" counts ALL ACTIVE SCHEDULES visible to the logged-in role
+      const pendingCount = visibleSchedules.filter(s => s.status === 'pending').length;
+      const approvedCount = visibleSchedules.filter(s => s.status === 'approved').length;
+      const revisionCount = visibleSchedules.filter(s => s.status === 'revision').length;
+      const completedCount = visibleSchedules.filter(s => s.status === 'completed').length;
       const allActiveSchedulesCount = pendingCount + approvedCount + revisionCount;
 
       const badgeSched = document.getElementById('badge-schedules-active');
@@ -1203,9 +1334,9 @@
       setTxt('sched-count-revision', revisionCount);
       setTxt('sched-count-completed', completedCount);
 
-      // Badge on "Perlu Follow-Up": total open findings across all visits
+      // Badge on "Perlu Follow-Up": total open findings visible to the logged-in role
       let openFindingsCount = 0;
-      state.visits.forEach(v => {
+      visibleVisits.forEach(v => {
         (v.findings || []).forEach(f => {
           if (f.status !== 'completed') openFindingsCount++;
         });
@@ -1213,9 +1344,9 @@
       const badgeFu = document.getElementById('badge-followup-open');
       if (badgeFu) badgeFu.textContent = openFindingsCount;
 
-      // Badge on "Laporan Kunjungan": total visits
+      // Badge on "Laporan Kunjungan": total visits visible to the logged-in role
       const badgeVisits = document.getElementById('badge-visits-total');
-      if (badgeVisits) badgeVisits.textContent = state.visits.length;
+      if (badgeVisits) badgeVisits.textContent = visibleVisits.length;
     }
 
     function renderAllViews() {
@@ -1239,11 +1370,22 @@
       renderSchedulesList();
     };
 
+    window.setScheduleRoleFilter = function(roleFilterKey) {
+      state.scheduleRoleFilter = roleFilterKey || 'ALL';
+      renderSchedulesList();
+    };
+
     function renderSchedulesList() {
       const container = document.getElementById('schedules-list');
       if (!container) return;
 
-      const filtered = state.schedules.filter(s => {
+      const visibleSchedules = getVisibleSchedules();
+      const isOwner = state.role === 'owner';
+
+      const filtered = visibleSchedules.filter(s => {
+        if (isOwner && state.scheduleRoleFilter !== 'ALL' && s.creatorRole !== state.scheduleRoleFilter) {
+          return false;
+        }
         if (state.scheduleFilter === 'ALL_ACTIVE') {
           return s.status === 'pending' || s.status === 'approved' || s.status === 'revision';
         }
@@ -1261,7 +1403,6 @@
       }
 
       const isFieldUser = state.role === 'manager' || state.role === 'staff';
-      const isOwner = state.role === 'owner';
 
       container.innerHTML = filtered.map(s => {
         let statusBadge = '';
@@ -1276,7 +1417,10 @@
         }
 
         const durationText = calculateDurationText(s.timeStart, s.timeEnd);
-        const roleTag = s.creatorRole === 'staff' ? 'Staff Kunjungan' : 'Manajer Area';
+        const isStaffCreator = s.creatorRole === 'staff';
+        const rolePill = isStaffCreator
+          ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-indigo-100 text-indigo-700">Staff Kunjungan</span>`
+          : `<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-rose-100 text-momoyo-red">Manajer Area</span>`;
 
         return `
           <article class="bg-white rounded-3xl border border-slate-200/90 shadow-xs overflow-hidden">
@@ -1286,9 +1430,10 @@
                   <span class="text-[11px] font-extrabold text-white bg-momoyo-red px-2 py-0.5 rounded-md">OUTLET ${escapeHtml(s.outletCode)}</span>
                   <h4 class="font-extrabold text-sm text-slate-900">${escapeHtml(s.outletName)}</h4>
                 </div>
-                <p class="text-[11px] text-slate-500 mt-1">
-                  Diajukan oleh <b>${escapeHtml(s.creatorName)}</b> (${roleTag})
-                </p>
+                <div class="flex items-center gap-1.5 flex-wrap text-[11px] text-slate-500 mt-1.5">
+                  <span>Diajukan oleh <b>${escapeHtml(s.creatorName)}</b></span>
+                  ${rolePill}
+                </div>
               </div>
               <div>${statusBadge}</div>
             </div>
@@ -1372,7 +1517,7 @@
       document.getElementById('sched-edit-id').value = editId;
 
       if (editId) {
-        const sched = state.schedules.find(s => s.id === editId);
+        const sched = getVisibleSchedules().find(s => s.id === editId);
         if (!sched) return;
         document.getElementById('schedule-modal-title').textContent = 'Edit Jadwal Kunjungan';
         document.getElementById('sched-outlet').value = sched.outletId;
@@ -1479,7 +1624,7 @@
     };
 
     window.openOwnerSchedModal = function(schedId, actionType) {
-      const sched = state.schedules.find(s => s.id === schedId);
+      const sched = getVisibleSchedules().find(s => s.id === schedId);
       if (!sched) return;
 
       document.getElementById('owner-sched-id').value = sched.id;
@@ -1525,7 +1670,7 @@
         return;
       }
 
-      const sched = state.schedules.find(s => s.id === schedId);
+      const sched = getVisibleSchedules().find(s => s.id === schedId);
       if (!sched) return;
 
       await persistSchedule({
@@ -1547,13 +1692,13 @@
     };
 
     window.startVisitFromSchedule = function(schedId) {
-      const sched = state.schedules.find(s => s.id === schedId);
+      const sched = getVisibleSchedules().find(s => s.id === schedId);
       if (!sched) return;
       openVisitModal('', sched);
     };
 
     window.shareScheduleToWhatsApp = function(schedId) {
-      const s = state.schedules.find(item => item.id === schedId);
+      const s = getVisibleSchedules().find(item => item.id === schedId);
       if (!s) return;
       const statusMap = {
         pending: 'Menunggu ACC Owner',
@@ -1583,7 +1728,7 @@
       const builderWrapper = document.getElementById('visit-findings-builder-wrapper');
 
       if (editVisitId) {
-        const visit = state.visits.find(v => v.id === editVisitId);
+        const visit = getVisibleVisits().find(v => v.id === editVisitId);
         if (!visit) return;
         document.getElementById('visit-modal-title').textContent = 'Edit Data Kunjungan & Kehadiran';
         document.getElementById('visit-outlet').value = visit.outletId;
@@ -1778,7 +1923,7 @@
       const timeEnd = document.getElementById('visit-time-end').value;
 
       if (editId) {
-        const existingVisit = state.visits.find(v => v.id === editId);
+        const existingVisit = getVisibleVisits().find(v => v.id === editId);
         if (!existingVisit) return;
 
         await persistVisit({
@@ -1851,7 +1996,7 @@
 
       // Mark linked schedule as completed if originated from approved schedule
       if (linkedSchedId) {
-        const sched = state.schedules.find(s => s.id === linkedSchedId);
+        const sched = getVisibleSchedules().find(s => s.id === linkedSchedId);
         if (sched) {
           await persistSchedule({
             ...sched,
@@ -1868,7 +2013,7 @@
 
     // ==================== SINGLE FINDING ADD / EDIT / DELETE ====================
     window.openSingleFindingModal = function(visitId, findingId = '') {
-      const visit = state.visits.find(v => v.id === visitId);
+      const visit = getVisibleVisits().find(v => v.id === visitId);
       if (!visit) return;
 
       document.getElementById('sf-visit-id').value = visitId;
@@ -1931,7 +2076,7 @@
 
       const visitId = document.getElementById('sf-visit-id').value;
       const findingId = document.getElementById('sf-finding-id').value;
-      const visit = state.visits.find(v => v.id === visitId);
+      const visit = getVisibleVisits().find(v => v.id === visitId);
       if (!visit) return;
 
       const updatedFindings = [...(visit.findings || [])];
@@ -1975,7 +2120,7 @@
     };
 
     window.confirmDeleteFinding = function(visitId, findingId) {
-      const visit = state.visits.find(v => v.id === visitId);
+      const visit = getVisibleVisits().find(v => v.id === visitId);
       if (!visit) return;
       if ((visit.findings || []).length <= 1) {
         showToast("Kunjungan minimal harus memiliki 1 temuan. Hapus kunjungan jika ingin menghapus seluruhnya.", "error");
@@ -1997,7 +2142,7 @@
 
     // ==================== 5. FOLLOW-UP MODAL (DIRECT COMPLETION WITHOUT OWNER ACC) ====================
     window.openFollowUpModal = function(visitId, findingId) {
-      const visit = state.visits.find(v => v.id === visitId);
+      const visit = getVisibleVisits().find(v => v.id === visitId);
       if (!visit) return;
       const finding = (visit.findings || []).find(f => f.id === findingId);
       if (!finding) return;
@@ -2059,7 +2204,7 @@
 
       const visitId = document.getElementById('fu-visit-id').value;
       const findingId = document.getElementById('fu-finding-id').value;
-      const visit = state.visits.find(v => v.id === visitId);
+      const visit = getVisibleVisits().find(v => v.id === visitId);
       if (!visit) return;
 
       const updatedFindings = (visit.findings || []).map(f => {
@@ -2092,9 +2237,11 @@
       const statusFilter = document.getElementById('fu-filter-status')?.value || 'OPEN';
       const outletFilter = document.getElementById('fu-filter-outlet')?.value || 'ALL';
       const priorityFilter = document.getElementById('fu-filter-priority')?.value || 'ALL';
+      const roleFilter = state.role === 'owner' ? (document.getElementById('fu-filter-role')?.value || 'ALL') : 'ALL';
 
       const items = [];
-      state.visits.forEach(v => {
+      getVisibleVisits().forEach(v => {
+        if (roleFilter !== 'ALL' && v.visitorRole !== roleFilter) return;
         (v.findings || []).forEach((f, idx) => {
           const isDone = f.status === 'completed';
           const matchStatus = statusFilter === 'ALL' || (statusFilter === 'OPEN' && !isDone) || (statusFilter === 'COMPLETED' && isDone);
@@ -2132,6 +2279,9 @@
         const prioBadge = finding.priority === 'Tinggi'
           ? 'bg-red-100 text-momoyo-red'
           : finding.priority === 'Sedang' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800';
+        const rolePill = visit.visitorRole === 'staff'
+          ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-indigo-100 text-indigo-700">Staff Kunjungan</span>`
+          : `<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-rose-100 text-momoyo-red">Manajer Area</span>`;
 
         return `
           <article class="bg-white rounded-3xl border ${isDone ? 'border-emerald-200' : 'border-slate-200/90'} shadow-xs p-4 space-y-3">
@@ -2141,9 +2291,10 @@
                   <span class="text-[11px] font-extrabold text-white bg-momoyo-red px-2 py-0.5 rounded-md">OUTLET ${escapeHtml(visit.outletCode)}</span>
                   <h4 class="font-extrabold text-sm text-slate-900">${escapeHtml(visit.outletName)}</h4>
                 </div>
-                <p class="text-[11px] text-slate-500 mt-1">
-                  Temuan #${indexNumber} • Kunjungan ${formatDateID(visit.visitDate)} oleh <b>${escapeHtml(visit.visitorName)}</b>
-                </p>
+                <div class="flex items-center gap-1.5 flex-wrap text-[11px] text-slate-500 mt-1">
+                  <span>Temuan #${indexNumber} • ${formatDateID(visit.visitDate)} oleh <b>${escapeHtml(visit.visitorName)}</b></span>
+                  ${rolePill}
+                </div>
               </div>
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${prioBadge}">Prioritas ${escapeHtml(finding.priority)}</span>
@@ -2211,8 +2362,10 @@
 
       const searchKeyword = (document.getElementById('visit-search')?.value || '').trim().toLowerCase();
       const outletFilter = document.getElementById('visit-filter-outlet')?.value || 'ALL';
+      const roleFilter = state.role === 'owner' ? (document.getElementById('visit-filter-role')?.value || 'ALL') : 'ALL';
 
-      const filteredVisits = state.visits.filter(v => {
+      const filteredVisits = getVisibleVisits().filter(v => {
+        if (roleFilter !== 'ALL' && v.visitorRole !== roleFilter) return false;
         const matchOutlet = outletFilter === 'ALL' || v.outletId === outletFilter;
         if (!matchOutlet) return false;
         if (!searchKeyword) return true;
@@ -2247,7 +2400,9 @@
         const findings = v.findings || [];
         const completedCount = findings.filter(f => f.status === 'completed').length;
         const durationText = calculateDurationText(v.timeStart, v.timeEnd);
-        const roleLabel = v.visitorRole === 'staff' ? 'Staff Kunjungan' : 'Manajer Area';
+        const rolePill = v.visitorRole === 'staff'
+          ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-indigo-100 text-indigo-700">Staff Kunjungan</span>`
+          : `<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-rose-100 text-momoyo-red">Manajer Area</span>`;
 
         return `
           <article class="bg-white rounded-3xl border border-slate-200/90 shadow-xs overflow-hidden">
@@ -2261,9 +2416,10 @@
                 <p class="text-[11px] text-slate-500 mt-1">
                   📅 <b>${formatDateID(v.visitDate)}</b> • ⏰ <b>${escapeHtml(v.timeStart)} – ${escapeHtml(v.timeEnd)}</b> (${durationText})
                 </p>
-                <p class="text-[11px] text-slate-500 mt-0.5">
-                  👤 Oleh <b>${escapeHtml(v.visitorName)}</b> (${roleLabel})
-                </p>
+                <div class="flex items-center gap-1.5 flex-wrap text-[11px] text-slate-500 mt-1">
+                  <span>👤 Oleh <b>${escapeHtml(v.visitorName)}</b></span>
+                  ${rolePill}
+                </div>
               </div>
               <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold ${completedCount === findings.length && findings.length > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
                 ${completedCount}/${findings.length} Temuan Selesai
@@ -2413,7 +2569,7 @@
       state.pins = updatedPins;
       saveLocalFallbackData();
 
-      if (state.useCloud && state.user && db) {
+      if (state.useCloud && db) {
         await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'app_settings', 'pins_v3'), updatedPins);
       }
 
@@ -2443,7 +2599,7 @@
       populateAllOutletSelects();
       renderSettingsOutlets();
 
-      if (state.useCloud && state.user && db) {
+      if (state.useCloud && db) {
         await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'momoyo_outlets_v3', newOutlet.id), newOutlet);
       }
 
@@ -2463,7 +2619,7 @@
         populateAllOutletSelects();
         renderSettingsOutlets();
 
-        if (state.useCloud && state.user && db) {
+        if (state.useCloud && db) {
           await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'momoyo_outlets_v3', outletId));
         }
         showToast("Outlet dihapus.", "success");
@@ -2509,7 +2665,7 @@
 
     // ==================== WHATSAPP & CSV EXPORT ====================
     window.shareSingleFindingToWhatsApp = function(visitId, findingId) {
-      const v = state.visits.find(item => item.id === visitId);
+      const v = getVisibleVisits().find(item => item.id === visitId);
       if (!v) return;
       const f = (v.findings || []).find(item => item.id === findingId);
       if (!f) return;
@@ -2530,7 +2686,7 @@
     };
 
     window.shareVisitToWhatsApp = function(visitId) {
-      const v = state.visits.find(item => item.id === visitId);
+      const v = getVisibleVisits().find(item => item.id === visitId);
       if (!v) return;
       const lines = [
         `*LAPORAN KUNJUNGAN OUTLET MOMOYO*`,
@@ -2549,7 +2705,7 @@
 
     window.shareFollowUpListToWhatsApp = function() {
       const items = [];
-      state.visits.forEach(v => {
+      getVisibleVisits().forEach(v => {
         (v.findings || []).forEach(f => {
           if (f.status !== 'completed') {
             items.push(`• *OUTLET ${v.outletCode} (${v.outletName})* - [${f.priority}] ${f.category}: ${f.description} (Target: ${formatDateID(f.targetDate)})`);
@@ -2568,7 +2724,8 @@
     };
 
     window.exportToCSV = function() {
-      if (!state.visits || state.visits.length === 0) {
+      const visibleVisits = getVisibleVisits();
+      if (!visibleVisits || visibleVisits.length === 0) {
         showToast("Belum ada data laporan kunjungan untuk diekspor.", "error");
         return;
       }
@@ -2593,7 +2750,7 @@
       ];
 
       const rows = [headers];
-      state.visits.forEach(v => {
+      visibleVisits.forEach(v => {
         (v.findings || []).forEach((f, idx) => {
           rows.push([
             v.visitDate || '',
