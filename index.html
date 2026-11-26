@@ -4,6 +4,76 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>MOMOYO Visit & Follow-Up Control</title>
+  <meta name="theme-color" content="#E60012" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MOMOYO Control" />
+  <link id="dynamic-manifest" rel="manifest" />
+  <link id="dynamic-apple-icon" rel="apple-touch-icon" />
+  <script>
+    // Generate PNG App Icons & Web App Manifest dynamically so Chrome recognizes this page as an installable app
+    (function setupWebAppManifest() {
+      try {
+        function createMomoyoIcon(size) {
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#E60012';
+          ctx.fillRect(0, 0, size, size);
+
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.fillStyle = '#FFFFFF';
+          ctx.lineWidth = Math.max(4, size * 0.06);
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+
+          const cx = size / 2;
+          // Ice cream scoop
+          ctx.beginPath();
+          ctx.arc(cx, size * 0.36, size * 0.18, Math.PI, 0, false);
+          ctx.roundRect(cx - size * 0.21, size * 0.36, size * 0.42, size * 0.13, size * 0.06);
+          ctx.fill();
+
+          // Cone
+          ctx.beginPath();
+          ctx.moveTo(cx - size * 0.15, size * 0.52);
+          ctx.lineTo(cx, size * 0.80);
+          ctx.lineTo(cx + size * 0.15, size * 0.52);
+          ctx.closePath();
+          ctx.stroke();
+
+          return canvas.toDataURL('image/png');
+        }
+
+        const icon192 = createMomoyoIcon(192);
+        const icon512 = createMomoyoIcon(512);
+        document.getElementById('dynamic-apple-icon').href = icon192;
+
+        const manifestObj = {
+          name: 'MOMOYO Visit & Follow-Up Control',
+          short_name: 'MOMOYO Control',
+          description: 'Sistem Kontrol Kunjungan Outlet, Temuan & Tindak Lanjut MOMOYO',
+          start_url: window.location.href,
+          scope: new URL('./', window.location.href).href,
+          display: 'standalone',
+          orientation: 'portrait',
+          background_color: '#E60012',
+          theme_color: '#E60012',
+          icons: [
+            { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+            { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+          ]
+        };
+
+        const manifestUrl = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
+        document.getElementById('dynamic-manifest').href = manifestUrl;
+      } catch (e) {
+        console.warn('Manifest setup skipped:', e);
+      }
+    })();
+  </script>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Font: Inter -->
@@ -86,6 +156,22 @@
     </div>
   </div>
 
+  <!-- ==================== INSTALL APP GUIDE MODAL ==================== -->
+  <div id="install-guide-modal" class="fixed inset-0 z-[92] bg-slate-900/60 hidden items-center justify-center p-4 backdrop-blur-xs" onclick="closeInstallGuideModal()">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl animate-fade-in space-y-4" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">Cara Pasang Aplikasi di HP</h3>
+        <button type="button" onclick="closeInstallGuideModal()" class="p-1.5 rounded-full bg-slate-100 text-slate-600">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="install-guide-body" class="text-xs text-slate-600 space-y-2.5 leading-relaxed"></div>
+      <button type="button" onclick="closeInstallGuideModal()" class="w-full py-3 rounded-2xl bg-momoyo-red text-white font-bold text-xs">
+        Mengerti
+      </button>
+    </div>
+  </div>
+
   <!-- ==================== 1. LOGIN SCREEN (3 ROLES, NO PIN HINTS) ==================== -->
   <div id="login-screen" class="min-h-screen flex flex-col justify-center items-center p-4 bg-gradient-to-b from-momoyo-red via-[#D32F2F] to-[#99000C]">
     <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden animate-fade-in">
@@ -160,398 +246,13 @@
           <span id="auth-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
           <span id="auth-status-text">Menyiapkan sinkronisasi data...</span>
         </div>
-      </form>
-    </div>
-  </div>
 
-  <!-- ==================== 2. MAIN APPLICATION SHELL ==================== -->
-  <div id="app-shell" class="hidden min-h-screen flex-col pb-12 max-w-4xl mx-auto bg-slate-50 shadow-xl min-w-0">
-
-    <!-- Top Brand Header -->
-    <header class="bg-momoyo-red text-white px-4 py-3.5 shadow-sm">
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center border border-white/20 shrink-0">
-            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3c-2.8 0-5 2.2-5 5 0 .6.1 1.2.3 1.7C6.5 10.2 6 11.1 6 12c0 1.4 1.1 2.5 2.5 2.5h7c1.4 0 2.5-1.1 2.5-2.5 0-.9-.5-1.8-1.3-2.3.2-.5.3-1.1.3-1.7 0-2.8-2.2-5-5-5z"/>
-              <path stroke-linecap="round" stroke-linejoin="round" d="M8.5 14.5L12 21l3.5-6.5"/>
-            </svg>
-          </div>
-          <div class="min-w-0">
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <h1 class="font-extrabold text-sm sm:text-base tracking-tight leading-none">MOMOYO CONTROL</h1>
-              <span id="header-role-badge" class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-white text-momoyo-red">MANAJER AREA</span>
-            </div>
-            <div class="flex items-center gap-2 text-[11px] text-red-100 mt-1 truncate">
-              <span id="header-user-name" class="font-semibold truncate">Petugas</span>
-              <span>•</span>
-              <span id="header-scope-text" class="font-medium truncate">Privasi Data Aktif</span>
-              <span>•</span>
-              <span id="header-sync-badge" class="inline-flex items-center gap-1 font-medium shrink-0">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-300"></span>
-                <span id="header-sync-text">Cloud Live</span>
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <button type="button" onclick="handleLogout()" class="py-2 px-3 rounded-xl bg-black/20 hover:bg-black/30 text-white text-xs font-bold transition flex items-center gap-1.5 shrink-0">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9"/></svg>
-          <span>Keluar</span>
-        </button>
-      </div>
-    </header>
-
-    <!-- STICKY TOP TAB BAR (WITH INLINE SVG ICONS & LIVE BADGES) -->
-    <nav class="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-xs overflow-x-auto no-scrollbar">
-      <div class="flex items-stretch min-w-max sm:min-w-0 sm:grid sm:grid-flow-col sm:auto-cols-fr">
-        <!-- Tab 1: Jadwal Kunjungan (Badge = TOTAL ALL ACTIVE SCHEDULES) -->
-        <button type="button" id="tab-btn-schedules" onclick="switchTab('schedules')"
-          class="flex items-center justify-center gap-2 px-4 py-3.5 text-xs sm:text-sm font-bold border-b-2 border-momoyo-red text-momoyo-red transition whitespace-nowrap">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-            <line x1="16" y1="2" x2="16" y2="6"></line>
-            <line x1="8" y1="2" x2="8" y2="6"></line>
-            <line x1="3" y1="10" x2="21" y2="10"></line>
-          </svg>
-          <span>Jadwal Kunjungan</span>
-          <span id="badge-schedules-active" class="px-2 py-0.5 text-[11px] font-extrabold rounded-full bg-amber-500 text-white">0</span>
-        </button>
-
-        <!-- Tab 2: Perlu Follow-Up -->
-        <button type="button" id="tab-btn-followup" onclick="switchTab('followup')"
-          class="flex items-center justify-center gap-2 px-4 py-3.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-600 hover:text-momoyo-red transition whitespace-nowrap">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/>
-          </svg>
-          <span>Perlu Follow-Up</span>
-          <span id="badge-followup-open" class="px-2 py-0.5 text-[11px] font-extrabold rounded-full bg-momoyo-red text-white">0</span>
-        </button>
-
-        <!-- Tab 3: Laporan Kunjungan -->
-        <button type="button" id="tab-btn-visits" onclick="switchTab('visits')"
-          class="flex items-center justify-center gap-2 px-4 py-3.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-600 hover:text-momoyo-red transition whitespace-nowrap">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25z"/>
-          </svg>
-          <span>Laporan Kunjungan</span>
-          <span id="badge-visits-total" class="px-2 py-0.5 text-[11px] font-extrabold rounded-full bg-slate-200 text-slate-700">0</span>
-        </button>
-
-        <!-- Tab 4: Outlet & PIN (Owner Only) -->
-        <button type="button" id="tab-btn-settings" onclick="switchTab('settings')"
-          class="hidden items-center justify-center gap-2 px-4 py-3.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-600 hover:text-momoyo-red transition whitespace-nowrap">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 21v-7.5a.75.75 0 01.75-.75h3a.75.75 0 01.75.75V21m-4.5 0H2.36m11.14 0H18m0 0h3.64m-1.39 0V9.349m-16.5 11.65V9.35m0 0a3.001 3.001 0 003.75-.615A2.993 2.993 0 009.75 9.75c.896 0 1.7-.393 2.25-1.016a2.993 2.993 0 002.25 1.016c.896 0 1.7-.393 2.25-1.016a3.001 3.001 0 003.75.614m-16.5 0a3.004 3.004 0 01-.621-4.72L4.318 3.44A1.5 1.5 0 015.378 3h13.243a1.5 1.5 0 011.06.44l1.19 1.189a3 3 0 01-.621 4.72m-13.5 8.65h3.75a.75.75 0 00.75-.75V13.5a.75.75 0 00-.75-.75H6.75a.75.75 0 00-.75.75v3.75c0 .415.336.75.75.75z"/>
-          </svg>
-          <span>Outlet & PIN</span>
-        </button>
-      </div>
-    </nav>
-
-    <!-- MAIN CONTENT CONTAINER -->
-    <main class="flex-1 p-4 space-y-5">
-
-      <!-- ==================== VIEW A: JADWAL KUNJUNGAN & ACC OWNER ==================== -->
-      <section id="view-schedules" class="space-y-4 animate-fade-in">
-        <!-- Top Action Bar -->
-        <div class="bg-gradient-to-r from-momoyo-red to-[#D32F2F] rounded-3xl p-4 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md">
-          <div>
-            <h2 class="font-extrabold text-base">Jadwal Kunjungan Outlet</h2>
-            <p class="text-xs text-red-100 mt-0.5">Rencana inspeksi lapangan & status persetujuan (ACC) Owner</p>
-          </div>
-          <div class="flex items-center gap-2 flex-wrap">
-            <button type="button" id="btn-new-schedule" onclick="openScheduleModal()"
-              class="py-2.5 px-4 rounded-2xl bg-white text-momoyo-red hover:bg-red-50 font-extrabold text-xs shadow-sm transition flex items-center gap-1.5">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
-              <span>+ Ajukan Jadwal Kunjungan</span>
-            </button>
-            <button type="button" id="btn-direct-visit-from-sched" onclick="openVisitModal()"
-              class="py-2.5 px-3.5 rounded-2xl bg-black/25 hover:bg-black/35 text-white font-bold text-xs transition flex items-center gap-1.5">
-              <span>+ Buat Laporan Kunjungan</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Quick Filter Pills for Schedules -->
-        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-          <button type="button" onclick="setScheduleFilter('ALL_ACTIVE')" id="sched-pill-ALL_ACTIVE"
-            class="px-3.5 py-2 rounded-2xl text-xs font-bold bg-momoyo-red text-white shadow-xs whitespace-nowrap transition">
-            Semua Aktif (<span id="sched-count-active">0</span>)
-          </button>
-          <button type="button" onclick="setScheduleFilter('pending')" id="sched-pill-pending"
-            class="px-3.5 py-2 rounded-2xl text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:border-amber-400 whitespace-nowrap transition">
-            Menunggu ACC (<span id="sched-count-pending">0</span>)
-          </button>
-          <button type="button" onclick="setScheduleFilter('approved')" id="sched-pill-approved"
-            class="px-3.5 py-2 rounded-2xl text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:border-emerald-400 whitespace-nowrap transition">
-            Di-ACC Owner (<span id="sched-count-approved">0</span>)
-          </button>
-          <button type="button" onclick="setScheduleFilter('revision')" id="sched-pill-revision"
-            class="px-3.5 py-2 rounded-2xl text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:border-orange-400 whitespace-nowrap transition">
-            Perlu Revisi (<span id="sched-count-revision">0</span>)
-          </button>
-          <button type="button" onclick="setScheduleFilter('completed')" id="sched-pill-completed"
-            class="px-3.5 py-2 rounded-2xl text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:border-slate-400 whitespace-nowrap transition">
-            Riwayat Selesai (<span id="sched-count-completed">0</span>)
-          </button>
-        </div>
-
-        <!-- Owner-Only Role Filter for Schedules -->
-        <div id="sched-owner-role-bar" class="hidden items-center gap-2 bg-white p-2.5 rounded-2xl border border-slate-200/90">
-          <span class="text-[11px] font-bold text-slate-500 px-1.5">Filter Akun (Owner):</span>
-          <select id="sched-filter-role" onchange="setScheduleRoleFilter(this.value)"
-            class="flex-1 py-1.5 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 focus:border-momoyo-red outline-none">
-            <option value="ALL">Semua Akun (Manajer Area & Staff Kunjungan)</option>
-            <option value="manager">Khusus Manajer Area</option>
-            <option value="staff">Khusus Staff Kunjungan</option>
-          </select>
-        </div>
-
-        <!-- Schedule Cards Container -->
-        <div id="schedules-list" class="space-y-3.5"></div>
-      </section>
-
-      <!-- ==================== VIEW B: DAFTAR TERPUSAT PERLU FOLLOW-UP ==================== -->
-      <section id="view-followup" class="hidden space-y-4 animate-fade-in">
-        <!-- Header & Actions -->
-        <div class="bg-white rounded-3xl p-4 border border-slate-200/90 shadow-xs space-y-3">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 class="text-base font-extrabold text-slate-900">Daftar Temuan Perlu Follow-Up</h2>
-              <p class="text-xs text-slate-500">Semua temuan lintas kunjungan yang belum selesai ditindaklanjuti</p>
-            </div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <button type="button" id="btn-direct-visit-fu" onclick="openVisitModal()"
-                class="py-2 px-3.5 rounded-xl bg-momoyo-red hover:bg-momoyo-dark text-white font-bold text-xs shadow-xs transition">
-                + Buat Laporan Kunjungan
-              </button>
-              <button type="button" onclick="shareFollowUpListToWhatsApp()"
-                class="py-2 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition flex items-center gap-1.5">
-                <span>Share List WA</span>
-              </button>
-              <button type="button" onclick="exportToCSV()"
-                class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs transition">
-                Export CSV
-              </button>
-            </div>
-          </div>
-
-          <!-- Filters -->
-          <div id="fu-filters-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
-            <select id="fu-filter-status" onchange="renderFollowUpList()"
-              class="w-full py-2.5 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 focus:border-momoyo-red outline-none">
-              <option value="OPEN">Belum Follow-Up</option>
-              <option value="COMPLETED">Sudah Selesai</option>
-              <option value="ALL">Semua Status Temuan</option>
-            </select>
-            <select id="fu-filter-outlet" onchange="renderFollowUpList()"
-              class="w-full py-2.5 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 focus:border-momoyo-red outline-none">
-              <option value="ALL">Semua Outlet MOMOYO</option>
-            </select>
-            <select id="fu-filter-priority" onchange="renderFollowUpList()"
-              class="w-full py-2.5 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 focus:border-momoyo-red outline-none">
-              <option value="ALL">Semua Tingkat Prioritas</option>
-              <option value="Tinggi">🔴 Prioritas Tinggi</option>
-              <option value="Sedang">🟡 Prioritas Sedang</option>
-              <option value="Rendah">🟢 Prioritas Rendah</option>
-            </select>
-            <select id="fu-filter-role" onchange="renderFollowUpList()"
-              class="hidden w-full py-2.5 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 focus:border-momoyo-red outline-none">
-              <option value="ALL">Semua Akun (Manajer & Staff)</option>
-              <option value="manager">Khusus Manajer Area</option>
-              <option value="staff">Khusus Staff Kunjungan</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- Follow-Up Items Container -->
-        <div id="followup-list" class="space-y-3.5"></div>
-      </section>
-
-      <!-- ==================== VIEW C: LAPORAN KUNJUNGAN & MULTI-TEMUAN ==================== -->
-      <section id="view-visits" class="hidden space-y-4 animate-fade-in">
-        <!-- Top Bar -->
-        <div class="bg-white rounded-3xl p-4 border border-slate-200/90 shadow-xs space-y-3">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 class="text-base font-extrabold text-slate-900">Riwayat Laporan Kunjungan Outlet</h2>
-              <p class="text-xs text-slate-500">Bukti kehadiran, waktu kunjungan & daftar multi-temuan</p>
-            </div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <button type="button" id="btn-create-visit-main" onclick="openVisitModal()"
-                class="py-2.5 px-4 rounded-2xl bg-momoyo-red hover:bg-momoyo-dark text-white font-extrabold text-xs shadow-md shadow-red-500/20 transition">
-                + Buat Laporan Kunjungan
-              </button>
-              <button type="button" onclick="exportToCSV()"
-                class="py-2.5 px-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition">
-                Export CSV
-              </button>
-            </div>
-          </div>
-
-          <!-- Search & Outlet Filter -->
-          <div id="visit-filters-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <input type="text" id="visit-search" oninput="renderVisitsList()" placeholder="Cari petugas, kategori, deskripsi..."
-              class="sm:col-span-2 py-2.5 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:bg-white focus:border-momoyo-red outline-none" />
-            <select id="visit-filter-outlet" onchange="renderVisitsList()"
-              class="py-2.5 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 focus:border-momoyo-red outline-none">
-              <option value="ALL">Semua Outlet</option>
-            </select>
-            <select id="visit-filter-role" onchange="renderVisitsList()"
-              class="hidden py-2.5 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 focus:border-momoyo-red outline-none">
-              <option value="ALL">Semua Akun (Manajer & Staff)</option>
-              <option value="manager">Khusus Manajer Area</option>
-              <option value="staff">Khusus Staff Kunjungan</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- Visits Container -->
-        <div id="visits-list" class="space-y-4"></div>
-      </section>
-
-      <!-- ==================== VIEW D: PENGATURAN OUTLET & PIN (OWNER ONLY) ==================== -->
-      <section id="view-settings" class="hidden space-y-5 animate-fade-in">
-        <!-- Ubah PIN 3 Akun (Tanpa Menampilkan PIN Lama) -->
-        <div class="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-xs space-y-4">
-          <div class="pb-3 border-b border-slate-100">
-            <h2 class="text-base font-extrabold text-slate-900">Pengaturan PIN Keamanan Akun</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Masukkan PIN baru (4–6 digit) untuk memperbarui akses masing-masing peran</p>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">PIN Baru Manajer Area</label>
-              <input type="password" id="new-pin-manager" maxlength="6" inputmode="numeric" placeholder="Kosongkan jika tetap"
-                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold tracking-widest focus:bg-white focus:border-momoyo-red outline-none" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">PIN Baru Staff Kunjungan</label>
-              <input type="password" id="new-pin-staff" maxlength="6" inputmode="numeric" placeholder="Kosongkan jika tetap"
-                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold tracking-widest focus:bg-white focus:border-momoyo-red outline-none" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">PIN Baru Owner</label>
-              <input type="password" id="new-pin-owner" maxlength="6" inputmode="numeric" placeholder="Kosongkan jika tetap"
-                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold tracking-widest focus:bg-white focus:border-momoyo-red outline-none" />
-            </div>
-          </div>
-
-          <button type="button" onclick="saveNewPins()" class="py-2.5 px-5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition">
-            Simpan Perubahan PIN
-          </button>
-        </div>
-
-        <!-- Manajemen Outlet MOMOYO -->
-        <div class="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-xs space-y-4">
-          <div class="pb-3 border-b border-slate-100">
-            <h2 class="text-base font-extrabold text-slate-900">Daftar Outlet MOMOYO</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Kelola daftar cabang outlet untuk jadwal & laporan kunjungan</p>
-          </div>
-
-          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <div>
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">Kode Outlet</label>
-                <input type="text" id="outlet-code-input" placeholder="Contoh: 2701"
-                  class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold focus:border-momoyo-red outline-none" />
-              </div>
-              <div class="sm:col-span-2">
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">Nama Cabang Outlet</label>
-                <input type="text" id="outlet-name-input" placeholder="Contoh: MOMOYO KEMANG"
-                  class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold focus:border-momoyo-red outline-none" />
-              </div>
-            </div>
-            <button type="button" onclick="addNewOutlet()" class="py-2 px-4 rounded-xl bg-momoyo-red hover:bg-momoyo-dark text-white font-bold text-xs transition">
-              + Tambah Outlet Baru
-            </button>
-          </div>
-
-          <div id="settings-outlet-list" class="divide-y divide-slate-100"></div>
-        </div>
-      </section>
-
-    </main>
-  </div>
-
-  <!-- ==================== MODAL 1: FORM JADWAL KUNJUNGAN (AJUKAN / EDIT) ==================== -->
-  <div id="schedule-modal" class="fixed inset-0 z-50 bg-slate-900/60 hidden items-end sm:items-center justify-center p-0 sm:p-4 backdrop-blur-xs">
-    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto p-5 shadow-2xl animate-fade-in" onclick="event.stopPropagation()">
-      <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
-        <div>
-          <span class="text-[10px] font-bold uppercase tracking-wider text-momoyo-red bg-momoyo-light px-2.5 py-0.5 rounded-full">Perencanaan Kunjungan</span>
-          <h3 id="schedule-modal-title" class="text-base font-extrabold text-slate-900 mt-1">Ajukan Jadwal Kunjungan</h3>
-        </div>
-        <button type="button" onclick="closeScheduleModal()" class="p-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-        </button>
-      </div>
-
-      <form onsubmit="submitScheduleForm(event)" class="space-y-4">
-        <input type="hidden" id="sched-edit-id" value="" />
-
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1.5">Outlet MOMOYO <span class="text-momoyo-red">*</span></label>
-          <select id="sched-outlet" required class="w-full px-3.5 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-medium focus:bg-white focus:border-momoyo-red outline-none"></select>
-        </div>
-
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1.5">Tanggal Rencana Kunjungan <span class="text-momoyo-red">*</span></label>
-          <input type="date" id="sched-date" required class="w-full px-3.5 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:border-momoyo-red outline-none" />
-        </div>
-
-        <!-- Preset Shift Cepat -->
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1.5">Preset Waktu Kunjungan Cepat</label>
-          <div class="grid grid-cols-3 gap-2">
-            <button type="button" onclick="applyTimePreset('sched', '09:00', '12:00')" class="py-2 px-2 rounded-xl bg-slate-100 hover:bg-momoyo-light hover:text-momoyo-red text-[11px] font-bold text-slate-700 transition">
-              Pagi 09:00–12:00
-            </button>
-            <button type="button" onclick="applyTimePreset('sched', '13:00', '16:00')" class="py-2 px-2 rounded-xl bg-slate-100 hover:bg-momoyo-light hover:text-momoyo-red text-[11px] font-bold text-slate-700 transition">
-              Siang 13:00–16:00
-            </button>
-            <button type="button" onclick="applyTimePreset('sched', '17:00', '20:00')" class="py-2 px-2 rounded-xl bg-slate-100 hover:bg-momoyo-light hover:text-momoyo-red text-[11px] font-bold text-slate-700 transition">
-              Sore 17:00–20:00
-            </button>
-          </div>
-        </div>
-
-        <!-- Jam Datang & Jam Selesai -->
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1.5">Jam Datang <span class="text-momoyo-red">*</span></label>
-            <input type="time" id="sched-time-start" required onchange="updateDurationBadge('sched')"
-              class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:bg-white focus:border-momoyo-red outline-none" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1.5">Jam Selesai <span class="text-momoyo-red">*</span></label>
-            <input type="time" id="sched-time-end" required onchange="updateDurationBadge('sched')"
-              class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:bg-white focus:border-momoyo-red outline-none" />
-          </div>
-        </div>
-        <div id="sched-duration-display" class="text-xs font-bold text-momoyo-red bg-momoyo-light px-3 py-2 rounded-xl text-center">
-          Estimasi Durasi: 3 Jam
-        </div>
-
-        <!-- Pilihan Cepat Agenda Kunjungan -->
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1.5">Agenda Kunjungan (Pilih satu atau lebih) <span class="text-momoyo-red">*</span></label>
-          <div id="sched-agenda-chips" class="flex flex-wrap gap-1.5">
-            <!-- Populated via JS -->
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1.5">Catatan Tambahan (Opsional)</label>
-          <textarea id="sched-notes" rows="2" placeholder="Keterangan tambahan rencana kunjungan..."
-            class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:border-momoyo-red outline-none"></textarea>
-        </div>
-
-        <div class="flex gap-3 pt-2">
-          <button type="button" onclick="closeScheduleModal()" class="flex-1 py-3 rounded-2xl bg-slate-100 text-slate-700 font-bold text-sm">Batal</button>
-          <button type="submit" class="flex-[2] py-3 rounded-2xl bg-momoyo-red hover:bg-momoyo-dark text-white font-bold text-sm shadow-lg shadow-red-500/25">
-            Simpan Jadwal
+        <!-- Install App Button -->
+        <div class="pt-1">
+          <button type="button" id="btn-install-app" onclick="triggerInstallApp()"
+            class="w-full py-2.5 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition flex items-center justify-center gap-2 border border-slate-200">
+            <svg class="w-4 h-4 text-momoyo-red" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+            <span>Pasang Aplikasi ke Layar Utama HP</span>
           </button>
         </div>
       </form>
@@ -2864,6 +2565,69 @@
       if (confirmActionCallback) await confirmActionCallback();
       closeConfirmModal();
     });
+
+    // ==================== PWA INSTALL PROMPT HANDLER ====================
+    let deferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const btn = document.getElementById('btn-install-app');
+      if (btn) {
+        btn.classList.remove('bg-slate-100', 'text-slate-700', 'border-slate-200');
+        btn.classList.add('bg-emerald-50', 'text-emerald-800', 'border-emerald-200');
+        btn.querySelector('span').textContent = 'Instal Aplikasi MOMOYO Sekarang';
+      }
+    });
+
+    window.triggerInstallApp = async function() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          showToast('Aplikasi MOMOYO sedang dipasang ke layar HP!', 'success');
+        }
+        deferredInstallPrompt = null;
+        return;
+      }
+
+      const ua = navigator.userAgent || '';
+      const isInAppBrowser = /FBAN|FBAV|Instagram|WhatsApp|Line|MicroMessenger|; wv\)/i.test(ua);
+      const isIOS = /iPhone|iPad|iPod/i.test(ua);
+      const bodyEl = document.getElementById('install-guide-body');
+
+      if (isInAppBrowser) {
+        bodyEl.innerHTML = `
+          <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 font-semibold">
+            Link ini sedang terbuka di dalam browser WhatsApp/aplikasi lain, sehingga tombol instal otomatis disembunyikan.
+          </div>
+          <p><b>Langkah 1:</b> Ketuk ikon <b>titik tiga (⋮)</b> di pojok kanan atas layar Anda.</p>
+          <p><b>Langkah 2:</b> Pilih <b>Buka di Chrome</b> (atau <i>Open in Browser</i>).</p>
+          <p><b>Langkah 3:</b> Setelah terbuka di Chrome, ketuk tombol <b>Pasang Aplikasi</b> ini atau menu <code>⋮</code> → <b>Tambahkan ke layar utama</b>.</p>
+        `;
+      } else if (isIOS) {
+        bodyEl.innerHTML = `
+          <p><b>Langkah 1:</b> Pastikan halaman ini dibuka menggunakan browser <b>Safari</b>.</p>
+          <p><b>Langkah 2:</b> Ketuk ikon <b>Bagikan (Share)</b> di bagian bawah layar Safari.</p>
+          <p><b>Langkah 3:</b> Geser ke bawah lalu pilih <b>Tambahkan ke Layar Utama (Add to Home Screen)</b>.</p>
+        `;
+      } else {
+        bodyEl.innerHTML = `
+          <p><b>Langkah 1:</b> Ketuk ikon <b>titik tiga (⋮)</b> di pojok kanan atas browser Chrome Anda.</p>
+          <p><b>Langkah 2:</b> Cari dan pilih menu <b>Tambahkan ke layar utama</b> (<i>Add to Home screen</i>) atau <b>Instal aplikasi</b>.</p>
+          <p class="text-[11px] text-slate-400 pt-1">Jika Anda membutuhkan file mentah <b>.apk</b> untuk dikirim via WhatsApp, masukkan link GitHub Pages Anda ke situs gratis <b>webintoapp.com</b> lalu aktifkan izin <b>Camera</b>.</p>
+        `;
+      }
+
+      const modal = document.getElementById('install-guide-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    window.closeInstallGuideModal = function() {
+      const modal = document.getElementById('install-guide-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
 
     // Start App
     initStorage();
