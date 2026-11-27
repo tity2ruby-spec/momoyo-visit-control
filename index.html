@@ -766,12 +766,11 @@
         </div>
 
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Foto Bukti Temuan <span class="text-momoyo-red">*</span></label>
-          <label for="sf-photo-input" class="block p-3 border-2 border-dashed border-slate-300 hover:border-momoyo-red rounded-2xl text-center cursor-pointer bg-slate-50">
-            <img id="sf-photo-preview" src="" alt="Preview" class="hidden max-h-40 mx-auto rounded-xl mb-2 object-contain" />
-            <span class="text-xs font-bold text-momoyo-red">Pilih / Ganti Foto Bukti Temuan</span>
-          </label>
-          <input type="file" id="sf-photo-input" accept="image/*" class="hidden" onchange="handleSingleFindingPhoto(event)" />
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-xs font-bold text-slate-700">Foto Bukti Temuan <span class="text-momoyo-red">*</span></label>
+            <span class="text-[11px] text-slate-400">Foto 1 wajib, Foto 2 & 3 opsional</span>
+          </div>
+          <div id="sf-photo-slots-container"></div>
         </div>
 
         <div class="flex gap-3 pt-2">
@@ -813,12 +812,11 @@
         </div>
 
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Foto Bukti Sesudah Perbaikan <span class="text-momoyo-red">*</span></label>
-          <label for="fu-photo-input" class="block p-3 border-2 border-dashed border-slate-300 hover:border-emerald-500 rounded-2xl text-center cursor-pointer bg-slate-50">
-            <img id="fu-photo-preview" src="" alt="Preview Follow-Up" class="hidden max-h-44 mx-auto rounded-xl mb-2 object-contain" />
-            <span class="text-xs font-bold text-emerald-700">Ambil / Unggah Foto Sesudah Perbaikan</span>
-          </label>
-          <input type="file" id="fu-photo-input" accept="image/*" class="hidden" onchange="handleFollowUpPhotoUpload(event)" />
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-xs font-bold text-slate-700">Foto Bukti Sesudah Perbaikan <span class="text-momoyo-red">*</span></label>
+            <span class="text-[11px] text-slate-400">Foto 1 wajib, Foto 2 & 3 opsional</span>
+          </div>
+          <div id="fu-photo-slots-container"></div>
         </div>
 
         <div class="flex gap-3 pt-2">
@@ -884,9 +882,86 @@
       selectedAgendas: ['Kebersihan & Sanitasi', 'Audit SOP & Produk'],
       attendancePhotoBase64: '',
       draftFindings: [],
-      singleFindingPhotoBase64: '',
-      followUpPhotoBase64: ''
+      singleFindingPhotos: ['', '', ''],
+      followUpPhotos: ['', '', '']
     };
+
+    // ==================== MULTI-PHOTO NORMALIZATION & UI HELPERS ====================
+    function getFindingPhotos(f) {
+      if (!f) return [];
+      if (Array.isArray(f.findingPhotos) && f.findingPhotos.length > 0) {
+        return f.findingPhotos.filter(Boolean);
+      }
+      return f.findingPhoto ? [f.findingPhoto] : [];
+    }
+
+    function getFollowUpPhotos(f) {
+      if (!f) return [];
+      if (Array.isArray(f.followUpPhotos) && f.followUpPhotos.length > 0) {
+        return f.followUpPhotos.filter(Boolean);
+      }
+      return f.followUpPhoto ? [f.followUpPhoto] : [];
+    }
+
+    function renderThreePhotoSlotsHtml({ slots, onUploadExpr, onRemoveExpr, accent = 'red' }) {
+      const borderHover = accent === 'emerald' ? 'hover:border-emerald-500' : 'hover:border-momoyo-red';
+      const badgeReq = accent === 'emerald' ? 'text-emerald-700 bg-emerald-50' : 'text-momoyo-red bg-momoyo-light';
+
+      return `
+        <div class="grid grid-cols-3 gap-2">
+          ${[0, 1, 2].map(slotIdx => {
+            const imgData = (slots && slots[slotIdx]) || '';
+            const isRequired = slotIdx === 0;
+            return `
+              <div class="relative">
+                <label class="block border-2 border-dashed ${imgData ? 'border-slate-300' : 'border-slate-300 ' + borderHover} rounded-xl bg-white p-1.5 text-center cursor-pointer transition overflow-hidden">
+                  <div class="flex items-center justify-center mb-1">
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${isRequired ? badgeReq : 'bg-slate-100 text-slate-500'}">
+                      ${isRequired ? 'Foto 1 *' : `Foto ${slotIdx + 1}`}
+                    </span>
+                  </div>
+                  ${imgData
+                    ? `<img src="${imgData}" alt="Foto ${slotIdx + 1}" class="w-full h-20 object-cover rounded-lg" />
+                       <span class="block text-[10px] font-semibold text-slate-500 mt-1">Ganti</span>`
+                    : `<div class="h-20 flex flex-col items-center justify-center text-slate-400">
+                         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                         <span class="text-[10px] font-bold">${isRequired ? 'Wajib' : 'Opsional'}</span>
+                       </div>`
+                  }
+                  <input type="file" accept="image/*" class="hidden" onchange="${onUploadExpr(slotIdx)}" />
+                </label>
+                ${imgData ? `
+                  <button type="button" onclick="${onRemoveExpr(slotIdx)}" aria-label="Hapus Foto ${slotIdx + 1}"
+                    class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-slate-900 text-white text-[11px] font-bold flex items-center justify-center shadow-md hover:bg-momoyo-red">
+                    ×
+                  </button>
+                ` : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderPhotoGalleryHtml(photos, labelText, labelColorClass, captionPrefix, heightClass = 'h-28') {
+      if (!photos || photos.length === 0) return '';
+      const gridCols = photos.length === 1 ? 'grid-cols-1' : photos.length === 2 ? 'grid-cols-2' : 'grid-cols-3';
+      const safeCaption = escapeHtml(captionPrefix).replace(/'/g, "\\'");
+      return `
+        <div>
+          <span class="block text-[10px] font-extrabold uppercase ${labelColorClass} mb-1">
+            ${labelText}${photos.length > 1 ? ` (${photos.length} Foto)` : ''}
+          </span>
+          <div class="grid ${gridCols} gap-1.5">
+            ${photos.map((src, i) => `
+              <img src="${src}" onclick="openImageModal(this.src, '${safeCaption} (Foto ${i + 1}/${photos.length})')"
+                alt="${labelText} ${i + 1}"
+                class="w-full ${heightClass} object-cover rounded-xl border border-slate-200 cursor-zoom-in" />
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
 
     // ==================== ROLE-BASED DATA ISOLATION HELPERS ====================
     // Manajer Area & Staff Kunjungan memiliki data terpisah (tidak bisa melihat satu sama lain),
@@ -1788,7 +1863,7 @@
         priority: 'Sedang',
         targetDate: target.toISOString().slice(0, 10),
         description: '',
-        findingPhoto: ''
+        findingPhotos: ['', '', '']
       };
     }
 
@@ -1812,15 +1887,25 @@
       }
     };
 
-    window.handleDraftPhotoUpload = function(event, idx) {
+    window.handleDraftPhotoSlotUpload = function(event, idx, slotIdx) {
       const file = event.target.files[0];
       if (!file) return;
       compressImageFile(file, (compressed) => {
         if (state.draftFindings[idx]) {
-          state.draftFindings[idx].findingPhoto = compressed;
+          if (!Array.isArray(state.draftFindings[idx].findingPhotos)) {
+            state.draftFindings[idx].findingPhotos = ['', '', ''];
+          }
+          state.draftFindings[idx].findingPhotos[slotIdx] = compressed;
           renderDraftFindings();
         }
       });
+    };
+
+    window.removeDraftPhotoSlot = function(idx, slotIdx) {
+      if (state.draftFindings[idx] && Array.isArray(state.draftFindings[idx].findingPhotos)) {
+        state.draftFindings[idx].findingPhotos[slotIdx] = '';
+        renderDraftFindings();
+      }
     };
 
     function renderDraftFindings() {
@@ -1867,14 +1952,16 @@
           </div>
 
           <div>
-            <label class="block text-[11px] font-bold text-slate-600 mb-1">Foto Bukti Temuan <span class="text-momoyo-red">*</span></label>
-            <label class="block p-3 border-2 border-dashed border-slate-300 hover:border-momoyo-red rounded-xl bg-white text-center cursor-pointer">
-              ${f.findingPhoto
-                ? `<img src="${f.findingPhoto}" class="max-h-36 mx-auto rounded-lg mb-1.5 object-contain" /><span class="text-[11px] font-bold text-momoyo-red underline">Ketuk untuk ganti foto</span>`
-                : `<span class="text-xs font-bold text-slate-600">+ Unggah Foto Bukti Temuan #${idx + 1}</span>`
-              }
-              <input type="file" accept="image/*" class="hidden" onchange="handleDraftPhotoUpload(event, ${idx})" />
-            </label>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-[11px] font-bold text-slate-600">Lampiran Foto Temuan (Maks. 3 Foto) <span class="text-momoyo-red">*</span></label>
+              <span class="text-[10px] text-slate-400">Foto 1 wajib, 2 & 3 opsional</span>
+            </div>
+            ${renderThreePhotoSlotsHtml({
+              slots: f.findingPhotos || ['', '', ''],
+              onUploadExpr: (slotIdx) => `handleDraftPhotoSlotUpload(event, ${idx}, ${slotIdx})`,
+              onRemoveExpr: (slotIdx) => `removeDraftPhotoSlot(${idx}, ${slotIdx})`,
+              accent: 'red'
+            })}
           </div>
         </div>
       `).join('');
@@ -1963,25 +2050,31 @@
           showToast(`Deskripsi pada Temuan #${i + 1} wajib diisi!`, "error");
           return;
         }
-        if (!df.findingPhoto) {
-          showToast(`Foto bukti pada Temuan #${i + 1} wajib dilampirkan!`, "error");
+        const slots = df.findingPhotos || [];
+        if (!slots[0]) {
+          showToast(`Foto 1 (Wajib) pada Temuan #${i + 1} wajib dilampirkan!`, "error");
           return;
         }
       }
 
-      const formattedFindings = state.draftFindings.map(df => ({
-        id: df.id || `fnd_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        category: df.category,
-        priority: df.priority,
-        targetDate: df.targetDate,
-        description: df.description.trim(),
-        findingPhoto: df.findingPhoto,
-        status: 'open',
-        followUpNote: '',
-        followUpPhoto: '',
-        followUpAt: '',
-        followUpBy: ''
-      }));
+      const formattedFindings = state.draftFindings.map(df => {
+        const cleanPhotos = (df.findingPhotos || []).filter(Boolean);
+        return {
+          id: df.id || `fnd_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          category: df.category,
+          priority: df.priority,
+          targetDate: df.targetDate,
+          description: df.description.trim(),
+          findingPhotos: cleanPhotos,
+          findingPhoto: cleanPhotos[0] || '',
+          status: 'open',
+          followUpNote: '',
+          followUpPhotos: [],
+          followUpPhoto: '',
+          followUpAt: '',
+          followUpBy: ''
+        };
+      });
 
       const newVisit = {
         id: `visit_${Date.now()}`,
@@ -2020,14 +2113,23 @@
     };
 
     // ==================== SINGLE FINDING ADD / EDIT / DELETE ====================
+    function renderSingleFindingPhotoSlots() {
+      const container = document.getElementById('sf-photo-slots-container');
+      if (!container) return;
+      container.innerHTML = renderThreePhotoSlotsHtml({
+        slots: state.singleFindingPhotos,
+        onUploadExpr: (slotIdx) => `handleSingleFindingPhotoSlot(event, ${slotIdx})`,
+        onRemoveExpr: (slotIdx) => `removeSingleFindingPhotoSlot(${slotIdx})`,
+        accent: 'red'
+      });
+    }
+
     window.openSingleFindingModal = function(visitId, findingId = '') {
       const visit = getVisibleVisits().find(v => v.id === visitId);
       if (!visit) return;
 
       document.getElementById('sf-visit-id').value = visitId;
       document.getElementById('sf-finding-id').value = findingId;
-
-      const preview = document.getElementById('sf-photo-preview');
 
       if (findingId) {
         const f = (visit.findings || []).find(item => item.id === findingId);
@@ -2037,9 +2139,8 @@
         document.getElementById('sf-priority').value = f.priority;
         document.getElementById('sf-target-date').value = f.targetDate;
         document.getElementById('sf-description').value = f.description;
-        state.singleFindingPhotoBase64 = f.findingPhoto;
-        preview.src = f.findingPhoto;
-        preview.classList.remove('hidden');
+        const existingPhotos = getFindingPhotos(f);
+        state.singleFindingPhotos = [existingPhotos[0] || '', existingPhotos[1] || '', existingPhotos[2] || ''];
       } else {
         document.getElementById('single-finding-modal-title').textContent = 'Tambah Temuan Susulan';
         const target = new Date();
@@ -2048,11 +2149,10 @@
         document.getElementById('sf-priority').value = 'Sedang';
         document.getElementById('sf-target-date').value = target.toISOString().slice(0, 10);
         document.getElementById('sf-description').value = '';
-        state.singleFindingPhotoBase64 = '';
-        preview.src = '';
-        preview.classList.add('hidden');
+        state.singleFindingPhotos = ['', '', ''];
       }
 
+      renderSingleFindingPhotoSlots();
       const modal = document.getElementById('single-finding-modal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
@@ -2064,21 +2164,24 @@
       modal.classList.remove('flex');
     };
 
-    window.handleSingleFindingPhoto = function(event) {
+    window.handleSingleFindingPhotoSlot = function(event, slotIdx) {
       const file = event.target.files[0];
       if (!file) return;
       compressImageFile(file, (compressed) => {
-        state.singleFindingPhotoBase64 = compressed;
-        const preview = document.getElementById('sf-photo-preview');
-        preview.src = compressed;
-        preview.classList.remove('hidden');
+        state.singleFindingPhotos[slotIdx] = compressed;
+        renderSingleFindingPhotoSlots();
       });
+    };
+
+    window.removeSingleFindingPhotoSlot = function(slotIdx) {
+      state.singleFindingPhotos[slotIdx] = '';
+      renderSingleFindingPhotoSlots();
     };
 
     window.submitSingleFindingModal = async function(event) {
       event.preventDefault();
-      if (!state.singleFindingPhotoBase64) {
-        showToast("Foto bukti temuan wajib dilampirkan!", "error");
+      if (!state.singleFindingPhotos[0]) {
+        showToast("Foto 1 (Wajib) bukti temuan wajib dilampirkan!", "error");
         return;
       }
 
@@ -2087,6 +2190,7 @@
       const visit = getVisibleVisits().find(v => v.id === visitId);
       if (!visit) return;
 
+      const cleanPhotos = state.singleFindingPhotos.filter(Boolean);
       const updatedFindings = [...(visit.findings || [])];
 
       if (findingId) {
@@ -2098,7 +2202,8 @@
             priority: document.getElementById('sf-priority').value,
             targetDate: document.getElementById('sf-target-date').value,
             description: document.getElementById('sf-description').value.trim(),
-            findingPhoto: state.singleFindingPhotoBase64
+            findingPhotos: cleanPhotos,
+            findingPhoto: cleanPhotos[0] || ''
           };
         }
       } else {
@@ -2108,9 +2213,11 @@
           priority: document.getElementById('sf-priority').value,
           targetDate: document.getElementById('sf-target-date').value,
           description: document.getElementById('sf-description').value.trim(),
-          findingPhoto: state.singleFindingPhotoBase64,
+          findingPhotos: cleanPhotos,
+          findingPhoto: cleanPhotos[0] || '',
           status: 'open',
           followUpNote: '',
+          followUpPhotos: [],
           followUpPhoto: '',
           followUpAt: '',
           followUpBy: ''
@@ -2149,6 +2256,17 @@
     };
 
     // ==================== 5. FOLLOW-UP MODAL (DIRECT COMPLETION WITHOUT OWNER ACC) ====================
+    function renderFollowUpPhotoSlots() {
+      const container = document.getElementById('fu-photo-slots-container');
+      if (!container) return;
+      container.innerHTML = renderThreePhotoSlotsHtml({
+        slots: state.followUpPhotos,
+        onUploadExpr: (slotIdx) => `handleFollowUpPhotoSlot(event, ${slotIdx})`,
+        onRemoveExpr: (slotIdx) => `removeFollowUpPhotoSlot(${slotIdx})`,
+        accent: 'emerald'
+      });
+    }
+
     window.openFollowUpModal = function(visitId, findingId) {
       const visit = getVisibleVisits().find(v => v.id === visitId);
       if (!visit) return;
@@ -2166,15 +2284,9 @@
       document.getElementById('fu-completed-at').value = finding.followUpAt || now.toISOString().slice(0, 16);
       document.getElementById('fu-note').value = finding.followUpNote || '';
 
-      state.followUpPhotoBase64 = finding.followUpPhoto || '';
-      const preview = document.getElementById('fu-photo-preview');
-      if (state.followUpPhotoBase64) {
-        preview.src = state.followUpPhotoBase64;
-        preview.classList.remove('hidden');
-      } else {
-        preview.src = '';
-        preview.classList.add('hidden');
-      }
+      const existingFuPhotos = getFollowUpPhotos(finding);
+      state.followUpPhotos = [existingFuPhotos[0] || '', existingFuPhotos[1] || '', existingFuPhotos[2] || ''];
+      renderFollowUpPhotoSlots();
 
       document.getElementById('fu-context-box').innerHTML = `
         <div class="font-bold text-slate-900">OUTLET ${escapeHtml(visit.outletCode)} - ${escapeHtml(visit.outletName)}</div>
@@ -2192,21 +2304,24 @@
       modal.classList.remove('flex');
     };
 
-    window.handleFollowUpPhotoUpload = function(event) {
+    window.handleFollowUpPhotoSlot = function(event, slotIdx) {
       const file = event.target.files[0];
       if (!file) return;
       compressImageFile(file, (compressed) => {
-        state.followUpPhotoBase64 = compressed;
-        const preview = document.getElementById('fu-photo-preview');
-        preview.src = compressed;
-        preview.classList.remove('hidden');
+        state.followUpPhotos[slotIdx] = compressed;
+        renderFollowUpPhotoSlots();
       });
+    };
+
+    window.removeFollowUpPhotoSlot = function(slotIdx) {
+      state.followUpPhotos[slotIdx] = '';
+      renderFollowUpPhotoSlots();
     };
 
     window.submitFollowUpModal = async function(event) {
       event.preventDefault();
-      if (!state.followUpPhotoBase64) {
-        showToast("Foto bukti sesudah perbaikan wajib dilampirkan!", "error");
+      if (!state.followUpPhotos[0]) {
+        showToast("Foto 1 (Wajib) sesudah perbaikan wajib dilampirkan!", "error");
         return;
       }
 
@@ -2215,6 +2330,7 @@
       const visit = getVisibleVisits().find(v => v.id === visitId);
       if (!visit) return;
 
+      const cleanFuPhotos = state.followUpPhotos.filter(Boolean);
       const updatedFindings = (visit.findings || []).map(f => {
         if (f.id !== findingId) return f;
         return {
@@ -2222,7 +2338,8 @@
           status: 'completed', // DIRECTLY COMPLETED WITHOUT OWNER ACC
           followUpAt: document.getElementById('fu-completed-at').value,
           followUpNote: document.getElementById('fu-note').value.trim(),
-          followUpPhoto: state.followUpPhotoBase64,
+          followUpPhotos: cleanFuPhotos,
+          followUpPhoto: cleanFuPhotos[0] || '',
           followUpBy: state.userName
         };
       });
@@ -2285,6 +2402,8 @@
 
       container.innerHTML = items.map(({ visit, finding, indexNumber }) => {
         const isDone = finding.status === 'completed';
+        const findingPhotos = getFindingPhotos(finding);
+        const followUpPhotos = getFollowUpPhotos(finding);
         const prioBadge = finding.priority === 'Tinggi'
           ? 'bg-red-100 text-momoyo-red'
           : finding.priority === 'Sedang' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800';
@@ -2318,19 +2437,9 @@
               <p class="text-xs sm:text-sm text-slate-800 bg-slate-50 p-3 rounded-2xl border border-slate-100">${escapeHtml(finding.description)}</p>
             </div>
 
-            <div class="grid ${isDone && finding.followUpPhoto ? 'grid-cols-2' : 'grid-cols-1'} gap-2.5">
-              <div>
-                <span class="block text-[10px] font-extrabold uppercase text-momoyo-red mb-1">Sebelum (Temuan)</span>
-                <img src="${finding.findingPhoto}" onclick="openImageModal(this.src, 'Temuan #${indexNumber} - OUTLET ${escapeHtml(visit.outletCode)}')"
-                  class="w-full h-32 object-cover rounded-2xl border border-slate-200 cursor-zoom-in" />
-              </div>
-              ${isDone && finding.followUpPhoto ? `
-                <div>
-                  <span class="block text-[10px] font-extrabold uppercase text-emerald-700 mb-1">Sesudah (Follow-Up)</span>
-                  <img src="${finding.followUpPhoto}" onclick="openImageModal(this.src, 'Follow-Up #${indexNumber} - OUTLET ${escapeHtml(visit.outletCode)}')"
-                    class="w-full h-32 object-cover rounded-2xl border border-emerald-200 cursor-zoom-in" />
-                </div>
-              ` : ''}
+            <div class="space-y-2.5">
+              ${renderPhotoGalleryHtml(findingPhotos, 'Sebelum (Temuan)', 'text-momoyo-red', `Temuan #${indexNumber} - OUTLET ${visit.outletCode}`, 'h-28')}
+              ${isDone && followUpPhotos.length > 0 ? renderPhotoGalleryHtml(followUpPhotos, 'Sesudah (Follow-Up)', 'text-emerald-700', `Follow-Up #${indexNumber} - OUTLET ${visit.outletCode}`, 'h-28') : ''}
             </div>
 
             ${isDone ? `
@@ -2453,6 +2562,8 @@
               <div class="space-y-3">
                 ${findings.map((f, idx) => {
                   const isDone = f.status === 'completed';
+                  const findingPhotos = getFindingPhotos(f);
+                  const followUpPhotos = getFollowUpPhotos(f);
                   const prioBadge = f.priority === 'Tinggi'
                     ? 'bg-red-100 text-momoyo-red'
                     : f.priority === 'Sedang' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800';
@@ -2475,19 +2586,9 @@
                       <p class="text-xs text-slate-700">${escapeHtml(f.description)}</p>
                       <div class="text-[11px] text-slate-500">Target Selesai: <b class="text-slate-700">${formatDateID(f.targetDate)}</b></div>
 
-                      <div class="grid ${isDone && f.followUpPhoto ? 'grid-cols-2' : 'grid-cols-1'} gap-2">
-                        <div>
-                          <span class="block text-[10px] font-bold uppercase text-momoyo-red mb-1">Sebelum (Temuan)</span>
-                          <img src="${f.findingPhoto}" onclick="openImageModal(this.src, 'Temuan #${idx + 1} - OUTLET ${escapeHtml(v.outletCode)}')"
-                            class="w-full h-28 object-cover rounded-xl border border-slate-200 cursor-zoom-in" />
-                        </div>
-                        ${isDone && f.followUpPhoto ? `
-                          <div>
-                            <span class="block text-[10px] font-bold uppercase text-emerald-700 mb-1">Sesudah (Follow-Up)</span>
-                            <img src="${f.followUpPhoto}" onclick="openImageModal(this.src, 'Follow-Up #${idx + 1} - OUTLET ${escapeHtml(v.outletCode)}')"
-                              class="w-full h-28 object-cover rounded-xl border border-emerald-200 cursor-zoom-in" />
-                          </div>
-                        ` : ''}
+                      <div class="space-y-2">
+                        ${renderPhotoGalleryHtml(findingPhotos, 'Sebelum (Temuan)', 'text-momoyo-red', `Temuan #${idx + 1} - OUTLET ${v.outletCode}`, 'h-24')}
+                        ${isDone && followUpPhotos.length > 0 ? renderPhotoGalleryHtml(followUpPhotos, 'Sesudah (Follow-Up)', 'text-emerald-700', `Follow-Up #${idx + 1} - OUTLET ${v.outletCode}`, 'h-24') : ''}
                       </div>
 
                       ${isDone ? `
@@ -2806,7 +2907,7 @@
       reader.onload = function(e) {
         const img = new Image();
         img.onload = function() {
-          const MAX_WIDTH = 800;
+          const MAX_WIDTH = 720;
           let width = img.width;
           let height = img.height;
           if (width > MAX_WIDTH) {
@@ -2818,7 +2919,7 @@
           canvas.height = height;
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, width, height);
-          callback(canvas.toDataURL('image/jpeg', 0.75));
+          callback(canvas.toDataURL('image/jpeg', 0.72));
         };
         img.src = e.target.result;
       };
